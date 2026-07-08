@@ -120,6 +120,62 @@
     display:flex;align-items:center;justify-content:center;
     aspect-ratio:1;font-size:5rem;background:linear-gradient(135deg,#312e81,#701a75);
   }
+
+  /* NAME BADGE ON PHOTOS/MEMES */
+  .ph{position:relative;margin:0}
+  .ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);display:block}
+  .ph figcaption{
+    position:absolute;bottom:6px;left:6px;right:6px;
+    background:rgba(0,0,0,.65);backdrop-filter:blur(3px);border-radius:8px;
+    font-size:.72rem;padding:3px 7px;color:#fff;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+  }
+
+  /* SECONDARY BUTTON + WHOAMI */
+  .btn-alt{background:transparent;color:#fff;border:2px solid var(--accent2);box-shadow:none}
+  .btn-alt:hover{box-shadow:0 6px 20px rgba(236,72,153,.35)}
+  .upload-zone .btn{margin:5px 6px}
+  #whoami{margin-top:12px;font-size:.9rem;color:#d8b4fe}
+  #whoami a{color:var(--accent3)}
+
+  /* MODALS */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;
+    align-items:center;justify-content:center;z-index:30;padding:14px}
+  .modal.open{display:flex}
+  .modal .box{background:#26063f;border:1px solid rgba(255,255,255,.22);border-radius:20px;
+    padding:22px;max-width:560px;width:100%;max-height:94vh;overflow:auto;text-align:center}
+  .modal h3{margin-bottom:12px;font-size:1.3rem}
+  .modal input[type=text]{
+    width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);
+    background:rgba(255,255,255,.08);color:#fff;font-size:1rem;margin:6px 0;outline:none;
+  }
+  .modal input[type=text]:focus{border-color:var(--accent2)}
+  .modal .btn{margin-top:12px}
+  .modal .close-x{position:sticky;top:0;float:right;background:none;border:none;color:#fff;
+    font-size:1.5rem;cursor:pointer;line-height:1}
+  #memeStatus{min-height:1.2em;font-size:.9rem;color:#fda4af;margin-top:8px}
+
+  /* MEME CREATOR */
+  #memeCanvas{width:100%;max-width:420px;border-radius:14px;background:#111;margin:10px auto;display:block}
+  .tpl-row{display:flex;gap:8px;overflow-x:auto;padding:6px 2px;justify-content:flex-start}
+  .tpl-row img{width:62px;height:62px;object-fit:cover;border-radius:10px;cursor:pointer;
+    border:2px solid transparent;flex:0 0 auto}
+  .tpl-row img.sel{border-color:var(--accent)}
+  .tpl-row .tpl-own{width:62px;height:62px;flex:0 0 auto;border-radius:10px;border:2px dashed rgba(255,255,255,.4);
+    background:none;color:#fff;font-size:1.4rem;cursor:pointer}
+
+  /* MOBILE TWEAKS */
+  @media (max-width:520px){
+    .hero{padding:44px 4px 22px}
+    .hero .cap{font-size:3.6rem}
+    section{margin-top:46px}
+    .cd-box{min-width:64px;padding:10px 6px}
+    .cd-box .num{font-size:1.45rem}
+    .btn{width:100%;max-width:340px;margin:5px auto;display:block}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+    #wip{top:26px;left:-58px;font-size:.68rem;padding:7px 60px}
+  }
 </style>
 </head>
 <body>
@@ -209,6 +265,15 @@
         <div class="cap-bot">se non la scrivi sul sito</div>
       </div>
     </div>
+
+    <h2 class="sec-title" style="margin-top:44px">🎨 I vostri meme</h2>
+    <p class="sec-sub">Creane uno tu: scegli un template (o una tua foto), scrivi il testo e pubblicalo!</p>
+    <div class="upload-zone">
+      <button class="btn" id="createMemeBtn">🐸 Crea il tuo meme</button>
+    </div>
+    <div id="userMemes" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">
+      <div class="empty">Nessun meme della community... per ora 👀</div>
+    </div>
   </section>
 
   <!-- GALLERY -->
@@ -217,8 +282,11 @@
     <p class="sec-sub">Scatta una foto durante la festa e caricala qui: apparirà in tempo reale per tutti!</p>
 
     <div class="upload-zone">
-      <input type="file" id="fileInput" accept="image/*" capture="environment" multiple hidden>
-      <button class="btn" id="uploadBtn">📷 Scatta / Carica foto</button>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      <button class="btn" id="cameraBtn">📷 Scatta una foto</button>
+      <button class="btn btn-alt" id="uploadBtn">🖼️ Carica dalla galleria</button>
+      <div id="whoami">Carichi come <b id="nameLabel">…</b> · <a href="#" id="changeName">cambia nome</a></div>
       <div id="status"></div>
     </div>
 
@@ -234,6 +302,33 @@
 </main>
 
 <div id="lightbox"><img id="lightboxImg" alt="foto"></div>
+
+<!-- MODAL: NOME -->
+<div class="modal" id="nameModal">
+  <div class="box">
+    <h3>👋 Come ti chiami?</h3>
+    <p style="color:#d8b4fe;font-size:.92rem">Il tuo nome apparirà sulle foto e sui meme che carichi.</p>
+    <input type="text" id="nameInput" maxlength="18" placeholder="Il tuo nome..." autocomplete="name">
+    <button class="btn" id="nameSave">Salva ✅</button>
+  </div>
+</div>
+
+<!-- MODAL: CREA MEME -->
+<div class="modal" id="memeModal">
+  <div class="box">
+    <button class="close-x" id="memeClose">✕</button>
+    <h3>🐸 Crea il tuo meme</h3>
+    <div class="tpl-row" id="tplRow">
+      <button class="tpl-own" id="tplOwn" title="Usa una tua foto">📁</button>
+    </div>
+    <input type="file" id="memeFileInput" accept="image/*" hidden>
+    <canvas id="memeCanvas" width="700" height="700"></canvas>
+    <input type="text" id="memeTop" maxlength="60" placeholder="Testo in alto...">
+    <input type="text" id="memeBot" maxlength="60" placeholder="Testo in basso...">
+    <button class="btn" id="memePublish">🚀 Pubblica il meme</button>
+    <div id="memeStatus"></div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
@@ -308,53 +403,102 @@ function burst(n){ for(let i=0;i<n;i++) pieces.push(makePiece(true)); }
   requestAnimationFrame(loop);
 })();
 
+// ---------- NOME UTENTE ----------
+const nameModal = document.getElementById("nameModal");
+const nameInput = document.getElementById("nameInput");
+const nameLabel = document.getElementById("nameLabel");
+let afterName = null;
+function getName(){ return localStorage.getItem("partyName") || ""; }
+function safeName(n){
+  return n.trim().slice(0,18).normalize("NFD").replace(/[̀-ͯ]/g,"")
+          .replace(/[^a-zA-Z0-9 ]/g,"").trim().replace(/ +/g,"-") || "anonimo";
+}
+function displayName(filename){
+  const m = filename.match(/__(.+)\.jpg$/);
+  return m ? m[1].replace(/-/g," ") : "";
+}
+function updateNameLabel(){ nameLabel.textContent = getName() || "ospite misterioso"; }
+function askName(cb){
+  afterName = cb || null;
+  nameInput.value = getName();
+  nameModal.classList.add("open");
+  nameInput.focus();
+}
+function ensureName(cb){ getName() ? cb() : askName(cb); }
+document.getElementById("nameSave").addEventListener("click", () => {
+  const n = nameInput.value.trim();
+  if (!n) { nameInput.placeholder = "Dai, scrivi un nome! 😄"; return; }
+  localStorage.setItem("partyName", n.slice(0,18));
+  nameModal.classList.remove("open");
+  updateNameLabel();
+  if (afterName){ const f = afterName; afterName = null; f(); }
+});
+nameInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("nameSave").click(); });
+document.getElementById("changeName").addEventListener("click", e => { e.preventDefault(); askName(); });
+updateNameLabel();
+
 // ---------- GALLERY (Supabase) ----------
 const grid = document.getElementById("galleryGrid");
 const statusEl = document.getElementById("status");
 const fileInput = document.getElementById("fileInput");
+const cameraInput = document.getElementById("cameraInput");
 const uploadBtn = document.getElementById("uploadBtn");
+const cameraBtn = document.getElementById("cameraBtn");
+const userMemes = document.getElementById("userMemes");
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("INCOLLA");
 let sb = null;
 
 if (!configured){
   grid.innerHTML = '<div class="config-warn">⚠️ Galleria non ancora attiva: configura Supabase in cima al file <b>index.html</b> (vedi ISTRUZIONI.md).</div>';
-  uploadBtn.disabled = true;
+  uploadBtn.disabled = cameraBtn.disabled = true;
+  document.getElementById("createMemeBtn").disabled = true;
 } else {
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  loadGallery();
-  setInterval(loadGallery, 10000); // aggiornamento "in tempo reale" ogni 10s
+  loadGallery(); loadUserMemes();
+  setInterval(() => { loadGallery(); loadUserMemes(); }, 10000); // "tempo reale" ogni 10s
 }
 
+function publicUrl(path){ return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl; }
+function cardHtml(path, fname){
+  const url = publicUrl(path), who = displayName(fname);
+  return `<figure class="ph"><img loading="lazy" src="${url}" alt="foto festa" onclick="openLightbox('${url}')">` +
+         (who ? `<figcaption>👤 ${who}</figcaption>` : "") + `</figure>`;
+}
+async function listFiles(folder){
+  const { data, error } = await sb.storage.from(BUCKET)
+    .list(folder, { limit: 300, sortBy: { column: "created_at", order: "desc" } });
+  if (error) throw error;
+  return (data||[]).filter(f => f.id && f.name && !f.name.startsWith("."));
+}
 async function loadGallery(){
   try{
-    const { data, error } = await sb.storage.from(BUCKET)
-      .list("", { limit: 300, sortBy: { column: "created_at", order: "desc" } });
-    if (error) throw error;
-    const files = (data||[]).filter(f => f.name && !f.name.startsWith("."));
-    if (!files.length){
-      grid.innerHTML = '<div class="empty">Ancora nessuna foto... sii il primo! 🚀</div>';
-      return;
-    }
-    grid.innerHTML = files.map(f => {
-      const url = sb.storage.from(BUCKET).getPublicUrl(f.name).data.publicUrl;
-      return `<img loading="lazy" src="${url}" alt="foto festa" onclick="openLightbox('${url}')">`;
-    }).join("");
-  }catch(e){
-    console.error(e);
-  }
+    const files = await listFiles("");
+    grid.innerHTML = files.length
+      ? files.map(f => cardHtml(f.name, f.name)).join("")
+      : '<div class="empty">Ancora nessuna foto... sii il primo! 🚀</div>';
+  }catch(e){ console.error(e); }
+}
+async function loadUserMemes(){
+  try{
+    const files = await listFiles("memes");
+    userMemes.innerHTML = files.length
+      ? files.map(f => cardHtml("memes/" + f.name, f.name)).join("")
+      : '<div class="empty">Nessun meme della community... per ora 👀</div>';
+  }catch(e){ console.error(e); }
 }
 
-uploadBtn.addEventListener("click", () => fileInput.click());
-fileInput.addEventListener("change", async () => {
-  const files = [...fileInput.files];
+uploadBtn.addEventListener("click", () => ensureName(() => fileInput.click()));
+cameraBtn.addEventListener("click", () => ensureName(() => cameraInput.click()));
+async function handleFiles(input){
+  const files = [...input.files];
   if (!files.length) return;
-  uploadBtn.disabled = true;
+  uploadBtn.disabled = cameraBtn.disabled = true;
   statusEl.classList.remove("err");
   try{
     for (let i=0; i<files.length; i++){
       statusEl.textContent = `Carico foto ${i+1} di ${files.length}... ⏳`;
       const blob = await compress(files[i]);
-      const name = `${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+      const name = `${Date.now()}-${Math.random().toString(36).slice(2,8)}__${safeName(getName())}.jpg`;
       const { error } = await sb.storage.from(BUCKET)
         .upload(name, blob, { contentType: "image/jpeg" });
       if (error) throw error;
@@ -367,11 +511,143 @@ fileInput.addEventListener("change", async () => {
     statusEl.textContent = "❌ Errore nel caricamento, riprova.";
     statusEl.classList.add("err");
   }finally{
-    uploadBtn.disabled = false;
-    fileInput.value = "";
+    uploadBtn.disabled = cameraBtn.disabled = false;
+    input.value = "";
     setTimeout(()=>{ statusEl.textContent=""; }, 5000);
   }
+}
+fileInput.addEventListener("change", () => handleFiles(fileInput));
+cameraInput.addEventListener("change", () => handleFiles(cameraInput));
+
+// ---------- CREATORE DI MEME ----------
+const memeModal = document.getElementById("memeModal");
+const memeCanvas = document.getElementById("memeCanvas");
+const memeTop = document.getElementById("memeTop");
+const memeBot = document.getElementById("memeBot");
+const memeStatus = document.getElementById("memeStatus");
+const memePublish = document.getElementById("memePublish");
+const memeFileInput = document.getElementById("memeFileInput");
+const tplRow = document.getElementById("tplRow");
+const TEMPLATES = [
+  "https://i.imgflip.com/3po4uc.jpg", // Mike Wazowski side eye
+  "https://i.imgflip.com/30b1gx.jpg", // Drake
+  "https://i.imgflip.com/wxica.jpg",  // This is fine
+  "https://i.imgflip.com/2kbn1e.jpg", // Surprised Pikachu
+  "https://i.imgflip.com/3oevdk.jpg", // Bernie
+  "https://i.imgflip.com/1h7in3.jpg", // Roll Safe
+  "https://i.imgflip.com/1ur9b0.jpg", // Distracted boyfriend
+  "https://i.imgflip.com/345v97.jpg", // Woman yelling at cat
+  "https://i.imgflip.com/26jxvz.jpg", // Gru's plan
+  "https://i.imgflip.com/1jwhww.jpg", // Expanding brain
+  "https://i.imgflip.com/1g8my4.jpg", // Two buttons
+  "https://i.imgflip.com/24y43o.jpg", // Change my mind
+  "https://i.imgflip.com/23ls.jpg",   // Disaster girl
+  "https://i.imgflip.com/1bhk.jpg",   // Success kid
+  "https://i.imgflip.com/43a45p.png", // Buff Doge vs Cheems
+  "https://i.imgflip.com/46e43q.png", // Always has been
+  "https://i.imgflip.com/9ehk.jpg",   // Batman slapping Robin
+  "https://i.imgflip.com/1bij.jpg",   // One does not simply
+  "https://i.imgflip.com/2fm6x.jpg",  // Waiting skeleton
+  "https://i.imgflip.com/3qqcim.png", // Panik Kalm Panik
+  "https://i.imgflip.com/2gnnjm.jpg", // Monkey puppet side eye
+  "https://i.imgflip.com/1o00in.jpg", // Is this a pigeon
+  "https://i.imgflip.com/22bdq6.jpg", // Left exit 12
+  "https://i.imgflip.com/28j0te.jpg", // Epic handshake
+  "https://i.imgflip.com/1c1uej.jpg", // Hide the pain Harold
+  "https://i.imgflip.com/356c.jpg"    // Leo DiCaprio cheers
+];
+let memeImg = null;
+TEMPLATES.forEach(u => {
+  const t = document.createElement("img");
+  t.src = u; t.loading = "lazy";
+  t.onerror = () => t.remove(); // se un template non carica, sparisce dalla lista
+  t.onclick = () => selectTemplate(u, t);
+  tplRow.appendChild(t);
 });
+function selectTemplate(url, thumbEl){
+  [...tplRow.querySelectorAll("img")].forEach(i => i.classList.remove("sel"));
+  if (thumbEl) thumbEl.classList.add("sel");
+  memeImg = new Image();
+  memeImg.crossOrigin = "anonymous"; // serve per poter esportare il canvas
+  memeImg.onload = renderMeme;
+  memeImg.src = url;
+}
+document.getElementById("tplOwn").addEventListener("click", () => memeFileInput.click());
+memeFileInput.addEventListener("change", () => {
+  const f = memeFileInput.files[0];
+  if (!f) return;
+  [...tplRow.querySelectorAll("img")].forEach(i => i.classList.remove("sel"));
+  memeImg = new Image();
+  memeImg.onload = renderMeme;
+  memeImg.src = URL.createObjectURL(f);
+  memeFileInput.value = "";
+});
+function renderMeme(){
+  const c = memeCanvas, x = c.getContext("2d");
+  x.fillStyle = "#111"; x.fillRect(0, 0, c.width, c.height);
+  if (memeImg && memeImg.complete && memeImg.naturalWidth){
+    const s = Math.max(c.width/memeImg.naturalWidth, c.height/memeImg.naturalHeight);
+    const w = memeImg.naturalWidth*s, h = memeImg.naturalHeight*s;
+    x.drawImage(memeImg, (c.width-w)/2, (c.height-h)/2, w, h);
+  } else {
+    x.fillStyle = "#888"; x.font = "28px sans-serif"; x.textAlign = "center";
+    x.fillText("Scegli un template o una tua foto 👆", c.width/2, c.height/2);
+  }
+  drawCap(x, memeTop.value, true);
+  drawCap(x, memeBot.value, false);
+}
+function drawCap(x, text, top){
+  text = text.trim().toUpperCase();
+  if (!text) return;
+  const c = memeCanvas;
+  x.font = "900 52px Impact, 'Arial Black', sans-serif";
+  x.textAlign = "center"; x.fillStyle = "#fff";
+  x.strokeStyle = "#000"; x.lineWidth = 9; x.lineJoin = "round";
+  const words = text.split(/\s+/), lines = []; let line = "";
+  words.forEach(w => {
+    const t = line ? line + " " + w : w;
+    if (x.measureText(t).width > c.width - 40 && line){ lines.push(line); line = w; }
+    else line = t;
+  });
+  if (line) lines.push(line);
+  const lh = 60;
+  lines.forEach((l, i) => {
+    const y = top ? 72 + i*lh : c.height - 34 - (lines.length-1-i)*lh;
+    x.strokeText(l, c.width/2, y);
+    x.fillText(l, c.width/2, y);
+  });
+}
+memeTop.addEventListener("input", renderMeme);
+memeBot.addEventListener("input", renderMeme);
+document.getElementById("createMemeBtn").addEventListener("click", () => ensureName(() => {
+  memeModal.classList.add("open");
+  renderMeme();
+}));
+document.getElementById("memeClose").addEventListener("click", () => memeModal.classList.remove("open"));
+memePublish.addEventListener("click", () => ensureName(async () => {
+  if (!memeImg){ memeStatus.textContent = "Prima scegli un'immagine! 👆"; return; }
+  memePublish.disabled = true;
+  memeStatus.textContent = "";
+  try{
+    const blob = await new Promise((res, rej) => {
+      try{ memeCanvas.toBlob(b => b ? res(b) : rej(new Error("export")), "image/jpeg", .9); }
+      catch(e){ rej(e); }
+    });
+    const name = `memes/${Date.now()}-${Math.random().toString(36).slice(2,8)}__${safeName(getName())}.jpg`;
+    const { error } = await sb.storage.from(BUCKET).upload(name, blob, { contentType: "image/jpeg" });
+    if (error) throw error;
+    memeModal.classList.remove("open");
+    memeTop.value = memeBot.value = "";
+    burst(80);
+    await loadUserMemes();
+    userMemes.scrollIntoView({ behavior: "smooth" });
+  }catch(e){
+    console.error(e);
+    memeStatus.textContent = "❌ Non riesco a pubblicare. Se hai usato un template, prova con una tua foto.";
+  }finally{
+    memePublish.disabled = false;
+  }
+}));
 
 // Comprime le foto lato client (max 1600px, JPEG) per upload veloci
 function compress(file){
